@@ -1,0 +1,17 @@
+[
+ {
+  "pin": false,
+  "ok": false,
+  "pkg": true,
+  "icon": false,
+  "id": "Health_bar",
+  "name": "Полоска жизни",
+  "author": "Vova",
+  "owner": true,
+  "made": "ai",
+  "shots": 5,
+  "time": 1796492578455,
+  "version": "4.1",
+  "desc": ""
+ }
+]
