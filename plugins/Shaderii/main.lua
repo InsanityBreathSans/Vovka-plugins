@@ -2177,18 +2177,37 @@ local s = math.sin(r.t * TAU * r.breath.speed)
 bx = 1 - r.breath.amp * 0.4 * s
 by = 1 + r.breath.amp * s
 end
-local fx, fy = r.sx * bx, r.sy * by
+local exx, exy, exr = 1, 1, 0
+local exl = r.ex
+if exl and #exl > 0 then
+for i = #exl, 1, -1 do
+local e = exl[i]
+e.t = e.t + dt
+local p = e.t * e.sp
+if e.reps > 0 and p >= e.reps then
+table.remove(exl, i)
+else
+local u = p - math.floor(p)
+local mx, my, mr = e.fn(e.a, u, p, e.t, e)
+exx = exx * (mx or 1)
+exy = exy * (my or 1)
+exr = exr + (mr or 0)
+end
+end
+end
+local fx, fy = r.sx * bx * exx, r.sy * by * exy
 self.xScale, self.yScale = r.bx * fx, r.by * fy
 r.lx, r.ly, r.fx, r.fy = self.xScale, self.yScale, fx, fy
-if r.sway then
-local ang = math.rad(r.sway.deg) * math.sin(r.t * TAU * r.sway.speed)
+if r.sway or exr ~= 0 then
+local ang = exr
+if r.sway then ang = ang + math.rad(r.sway.deg) * math.sin(r.t * TAU * r.sway.speed) end
 self.rotate = r.br + ang
 r.fr, r.lr = ang, self.rotate
 elseif r.fr ~= 0 then
 self.rotate = r.br
 r.fr, r.lr = 0, self.rotate
 end
-if not r.auto and not r.breath and not r.sway and r.fr == 0
+if not r.auto and not r.breath and not r.sway and r.fr == 0 and not (r.ex and #r.ex > 0)
 and math.abs(r.sx - 1) < 0.002 and math.abs(r.sy - 1) < 0.002
 and math.abs(r.wx) < 0.01 and math.abs(r.wy) < 0.01 then
 self.xScale, self.yScale = r.bx, r.by
@@ -2244,10 +2263,142 @@ else
 r.sway = nil
 end
 end
+local ANIM = {
+jelly = {name = "Желе", a = 30, fn = function(a, u)
+local d = math.exp(-3 * u) * math.sin(TAU * 3 * u)
+return 1 + a * d, 1 - a * d * 0.8
+end},
+heart = {name = "Сердцебиение", a = 15, fn = function(a, u)
+local function b(c, w) return math.max(0, 1 - math.abs(u - c) / w) end
+local s = 1 + a * (b(0.1, 0.1) + 0.6 * b(0.3, 0.1))
+return s, s
+end},
+pop = {name = "Выскок (появление)", a = 70, fn = function(a, u)
+local c = 1.70158 * (a / 0.7)
+local v = u - 1
+local s = 1 + (c + 1) * v * v * v + c * v * v
+if s < 0.001 then s = 0.001 end
+return s, s
+end},
+punch = {name = "Удар (пульс)", a = 35, fn = function(a, u)
+local s = 1 + a * math.sin(math.pi * (u ^ 0.4))
+return s, s
+end},
+hop = {name = "Прыжок-растяжка", a = 40, fn = function(a, u)
+local v = math.sin(math.pi * u)
+local e = (1 - v) ^ 6
+return 1 - a * 0.5 * v + a * 0.4 * e, 1 + a * v - a * 0.6 * e
+end},
+shiver = {name = "Дрожь", a = 30, fn = function(a, u, p, t)
+return 1 + a * 0.05 * math.sin(t * 53),
+1 + a * 0.05 * math.sin(t * 41 + 2),
+math.rad(a * 5) * (math.sin(t * 60) * 0.6 + math.sin(t * 37) * 0.4)
+end},
+wobble = {name = "Вихляние", a = 30, fn = function(a, u)
+local c = math.cos(2 * TAU * u)
+return 1 + a * 0.15 * c, 1 - a * 0.15 * c, math.rad(a * 20) * math.sin(TAU * u)
+end},
+flinch = {name = "Вздрагивание", a = 50, fn = function(a, u)
+local k = math.exp(-7 * u)
+return 1 - a * 0.3 * k, 1 + a * 0.2 * k, math.rad(a * 8) * k * math.sin(TAU * 3 * u)
+end},
+tumble = {name = "Кувырок", a = 30, fn = function(a, u)
+local e = u * u * (3 - 2 * u)
+return 1, 1 - a * 0.3 * math.sin(math.pi * u), TAU * e
+end},
+twitch = {name = "Нервный тик", a = 30, fn = function(a, u, p, t)
+local st = math.floor(t * 8)
+local function h(n)
+local v = math.sin(n * 12.9898) * 43758.5453
+return (v - math.floor(v)) * 2 - 1
+end
+return 1 + a * 0.08 * h(st + 1), 1 + a * 0.08 * h(st + 2), math.rad(a * 6) * h(st + 3)
+end},
+tic = {name = "Тик: форсированный (один раз)", a = 40, fn = function(a, u, p, t, e)
+local dir = (e and e.seed or 0.5) > 0.5 and 1 or -1
+local k = 1
+if u > 0.15 then k = math.exp(-12 * (u - 0.15)) end
+if u < 0.02 then k = u / 0.02 end
+return 1 - a * 0.15 * k, 1 + a * 0.25 * k, math.rad(a * 12) * k * dir
+end},
+hiccup = {name = "Икота", a = 35, fn = function(a, u)
+local k = math.exp(-10 * u)
+return 1 - a * 0.4 * k, 1 + a * k, math.rad(a * 4) * k
+end},
+sneeze = {name = "Чих", a = 40, fn = function(a, u)
+if u < 0.6 then
+local w = u / 0.6
+local s = 1 + a * 0.3 * w
+return s, s, 0
+end
+local b = math.exp(-9 * (u - 0.6))
+return 1 - a * 0.5 * b, 1 + a * 0.2 * b, math.rad(a * 10) * b
+end},
+blob = {name = "Блоб (желейное плавание)", a = 25, fn = function(a, u)
+return 1 + a * 0.2 * math.sin(TAU * u), 1 + a * 0.2 * math.sin(2 * TAU * u + 1)
+end},
+shove = {name = "Толчок", a = 40, fn = function(a, u)
+local k = math.exp(-4 * u)
+return 1, 1, math.rad(a * 25) * k * math.sin(TAU * 2 * u)
+end},
+flop = {name = "Заваливание", a = 100, fn = function(a, u)
+local tri = math.sin(math.pi * u)
+return 1, 1 - 0.3 * tri * math.min(a, 1), math.rad(a * 90) * tri
+end},
+puff = {name = "Надуться и сдуться", a = 40, fn = function(a, u, p, t)
+if u < 0.7 then
+local w = u / 0.7
+local s = 1 + a * w * w + a * 0.02 * w * math.sin(t * 50)
+return s, s
+end
+local s = 1 + a * math.exp(-10 * (u - 0.7))
+return s, s
+end},
+scare = {name = "Испуг", a = 40, fn = function(a, u)
+local k = math.exp(-5 * u)
+return 1 - a * 0.3 * k, 1 + a * 0.6 * k, math.rad(a * 6) * k * math.sin(TAU * 5 * u)
+end},
+nod = {name = "Кивок", a = 30, fn = function(a, u)
+local sn = math.sin(TAU * 2 * u)
+return 1, 1 - a * 0.08 * math.abs(sn), math.rad(a * 15) * sn * (1 - u)
+end},
+pendulum = {name = "Маятник", a = 60, fn = function(a, u)
+return 1, 1, math.rad(a * 45) * math.sin(TAU * u)
+end},
+yawn = {name = "Потягивание", a = 40, fn = function(a, u)
+local w = math.sin(math.pi * u) ^ 0.4
+return 1 - a * 0.15 * w, 1 + a * 0.35 * w
+end},
+}
+FX.ANIM = ANIM
+function FX.anim(object, id, amp, speed, reps)
+local d = ANIM[id]
+if not d then return end
+local r = getRig(object)
+wake(object, r)
+r.ex = r.ex or {}
+for i = #r.ex, 1, -1 do
+if r.ex[i].id == id then table.remove(r.ex, i) end
+end
+r.ex[#r.ex + 1] = {
+id = id, fn = d.fn, t = 0, seed = math.random(),
+a = clamp((tonumber(amp) or d.a) / 100, 0, 3),
+sp = clamp(tonumber(speed) or 1, 0.05, 30),
+reps = math.max(0, math.floor(tonumber(reps) or 1)),
+}
+end
+function FX.animStop(object, id)
+local r = object._rig
+if not r or not r.ex then return end
+if not id then r.ex = nil return end
+for i = #r.ex, 1, -1 do
+if r.ex[i].id == id then table.remove(r.ex, i) end
+end
+end
 function FX.rigReset(object)
 local r = object._rig
 if not r then return end
-r.auto, r.breath, r.sway = nil, nil, nil
+r.auto, r.breath, r.sway, r.ex = nil, nil, nil, nil
 if not r.settled then
 object.xScale, object.yScale = r.bx, r.by
 if r.fr ~= 0 then object.rotate = r.br end
@@ -2493,6 +2644,40 @@ return FX
             params = {dummy},
             generateCode = function(ctx)
                 ctx.add(BOOT() .. "if _G._fxEngine then _G._fxEngine.autoSquash(object, false) end")
+                return ctx.getCode()
+            end
+        })
+
+        -- Анимации тела (разовые / повторяющиеся)
+        local animOrder = {"jelly","heart","pop","punch","hop","shiver","wobble","flinch","tumble","twitch",
+            "tic","hiccup","sneeze","blob","shove","flop","puff","scare","nod","pendulum","yawn"}
+        for _, aid in ipairs(animOrder) do
+            local ad = FX.ANIM[aid]
+            bodySub:addBlock({
+                id = "fx_anim_" .. aid,
+                text = "Анимация: " .. ad.name,
+                type = "block", color = cBody,
+                params = {
+                    row("Сила %", tostring(ad.a)),
+                    row("Скорость (циклов/сек)", "1"),
+                    row("Повторов (0 = бесконечно)", "1"),
+                },
+                generateCode = function(ctx)
+                    ctx.add(BOOT() .. "if _G._fxEngine then _G._fxEngine.anim(object, "
+                        .. string.format("%q", aid) .. ", " .. ctx.formula(1) .. ", "
+                        .. ctx.formula(2) .. ", " .. ctx.formula(3) .. ") end")
+                    return ctx.getCode()
+                end
+            })
+        end
+
+        bodySub:addBlock({
+            id = "fx_anim_stop",
+            text = "Остановить анимации тела",
+            type = "block", color = cOff,
+            params = {dummy},
+            generateCode = function(ctx)
+                ctx.add(BOOT() .. "if _G._fxEngine then _G._fxEngine.animStop(object) end")
                 return ctx.getCode()
             end
         })
