@@ -1,19 +1,19 @@
 [
  {
   "user": "vovkatrue",
-  "sum": "7a5bfc8f3aaa8f5a3a86084036308ae872639be23012ec38386e3da8fbb808eb",
+  "sum": "d90fce442c9b3a25a88379d459630f92b1d6ac4a88ac3f73ba7ccea60f442a0f",
   "hide": false,
   "pin": false,
   "ok": true,
   "pkg": true,
-  "icon": false,
+  "icon": true,
   "id": "Shaderii",
   "name": "Шейдеры",
   "author": "Vova",
   "owner": true,
   "made": "ai",
   "shots": 1,
-  "time": 1796495177349,
+  "time": 1796498239024,
   "version": "5.0",
   "desc": "Теперь работают даже посли сборки .apk!"
  },
