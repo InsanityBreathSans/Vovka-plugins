@@ -16,21 +16,5 @@
   "time": 1796498239024,
   "version": "5.0",
   "desc": "Теперь работают даже посли сборки .apk!"
- },
- {
-  "pin": false,
-  "ok": true,
-  "pkg": true,
-  "icon": false,
-  "id": "Health_bar",
-  "name": "Полоска жизни",
-  "author": "Vova",
-  "owner": true,
-  "made": "ai",
-  "shots": 5,
-  "time": 1796492578455,
-  "version": "4.1",
-  "desc": "",
-  "hide": false
  }
 ]
