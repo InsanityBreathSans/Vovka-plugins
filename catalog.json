@@ -1,5 +1,31 @@
 [
  {
+  "user": "paurosis",
+  "sum": "25d22ce6fc19e45d751c0942afa98fd03bf3890120f0b12c2838e5e15f3eca2e",
+  "hide": false,
+  "pin": false,
+  "ok": false,
+  "pkg": true,
+  "icon": true,
+  "cover": true,
+  "id": "text_fields_kit",
+  "name": "Текстовые поля",
+  "author": "Paurosis",
+  "owner": false,
+  "made": "ai",
+  "shots": 5,
+  "time": 1797086303364,
+  "version": "1.0",
+  "desc": "Создание текстовых полей с возможностью дизайна",
+  "tags": [
+   "Визуальное",
+   "Система"
+  ],
+  "log": "",
+  "created": 1797086303364,
+  "hist": []
+ },
+ {
   "user": "kakaodev",
   "sum": "d90fce442c9b3a25a88379d459630f92b1d6ac4a88ac3f73ba7ccea60f442a0f",
   "hide": false,
